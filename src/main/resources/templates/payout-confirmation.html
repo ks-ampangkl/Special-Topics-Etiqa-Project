@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Payout Request Confirmation — Etiqa</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script th:src="@{/js/tailwind-config.js}"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Red+Hat+Text:wght@500;600;700&family=Spline+Sans+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col bg-light-surface">
+
+    <header class="w-full bg-etiqa-yellow text-on-etiqa-yellow">
+      <div class="max-w-5xl mx-auto px-gutter-xl h-16 flex items-center justify-between">
+        <a th:href="@{/portal}" class="inline-flex items-center rounded-sm px-gutter-xs py-gutter-xs" aria-label="Etiqa Portal Home">
+          <span class="font-headline text-headline-md text-on-etiqa-yellow tracking-tight">Etiqa</span>
+        </a>
+        <span class="font-label text-label-sm text-on-etiqa-yellow" th:text="${customer.customerCode + ' · ' + customer.fullName}"></span>
+      </div>
+    </header>
+
+    <main class="flex-1 w-full">
+      <div class="w-full max-w-xl mx-auto px-gutter-lg py-page-y">
+        <article class="bg-light-surface-container-lowest border border-border-subtle rounded-md shadow-sm p-card-pad flex flex-col gap-gutter-xl">
+          <header class="flex flex-col items-center text-center gap-gutter-md">
+            <div class="w-16 h-16 rounded-full bg-success-tint flex items-center justify-center" aria-hidden="true">
+              <span class="material-symbols-outlined text-success text-[36px]" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+            </div>
+            <div class="flex flex-col items-center gap-gutter-xs">
+              <h1 class="font-headline text-headline-md text-light-on-surface text-balance">Payout Request Submitted</h1>
+              <p class="font-body text-body-md text-light-on-surface-variant text-pretty max-w-md">Your request is currently pending processing. A confirmation alert has been sent.</p>
+            </div>
+          </header>
+
+          <div th:if="${notificationWarning}" class="p-gutter-md rounded border border-etiqa-yellow bg-etiqa-yellow-tint text-light-primary text-body-md" th:text="${notificationWarning}"></div>
+
+          <section aria-label="Transaction summary receipt" class="rounded border border-border-subtle divide-y divide-border-subtle bg-light-surface-container-lowest">
+            <dl class="divide-y divide-border-subtle">
+              <div class="px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md">
+                <dt class="font-body text-body-md text-light-on-surface-variant">Transaction Reference ID</dt>
+                <dd class="font-mono text-mono-md text-light-on-surface tabular-nums" th:text="${request.referenceId}"></dd>
+              </div>
+              <div class="px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md">
+                <dt class="font-body text-body-md text-light-on-surface-variant">Status</dt>
+                <dd><span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-etiqa-yellow-tint text-light-primary font-label text-label-sm" th:text="${request.status}"></span></dd>
+              </div>
+              <div class="px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md">
+                <dt class="font-body text-body-md text-light-on-surface-variant">Selected Policy</dt>
+                <dd class="font-body text-body-md text-light-on-surface text-right" th:text="${request.policy.policyNumber + ' — ' + request.policy.policyName}"></dd>
+              </div>
+              <div class="px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md">
+                <dt class="font-body text-body-md text-light-on-surface-variant">Payout Amount</dt>
+                <dd class="font-headline text-title-md text-light-on-surface tabular-nums" th:text="${'RM ' + #numbers.formatDecimal(request.amount, 1, 'COMMA', 2, 'POINT')}"></dd>
+              </div>
+              <div class="px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md">
+                <dt class="font-body text-body-md text-light-on-surface-variant">Supporting Files</dt>
+                <dd class="font-body text-body-md text-light-on-surface text-right">
+                  <span th:each="doc, stat : ${documents}" th:text="${doc.fileName + (!stat.last ? ', ' : '')}"></span>
+                </dd>
+              </div>
+              <div class="px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md">
+                <dt class="font-body text-body-md text-light-on-surface-variant">Destination Bank</dt>
+                <dd class="font-body text-body-md text-light-on-surface text-right" th:text="${request.bankAccount.bankName + ' (' + request.bankAccount.accountNumber + ')'}"></dd>
+              </div>
+            </dl>
+          </section>
+
+          <div class="flex flex-col gap-gutter-sm">
+            <a th:href="@{/portal}" class="w-full inline-flex items-center justify-center px-gutter-lg py-3 rounded bg-etiqa-yellow text-on-etiqa-yellow font-label text-label-lg hover:bg-light-primary hover:text-light-on-primary transition-colors">
+              <span>Back to User Transaction Portal</span>
+            </a>
+            <a th:href="@{/payout/new}" class="w-full inline-flex items-center justify-center px-gutter-lg py-gutter-sm rounded font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low transition-colors">
+              <span>Submit Another Request</span>
+            </a>
+          </div>
+        </article>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

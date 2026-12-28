@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Request Payout — Etiqa</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script th:src="@{/js/tailwind-config.js}"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Red+Hat+Text:wght@500;600;700&family=Spline+Sans+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col bg-light-surface">
+
+    <!-- Top Navigation Bar -->
+    <header class="w-full bg-etiqa-yellow text-on-etiqa-yellow">
+      <div class="max-w-5xl mx-auto px-gutter-xl h-16 flex items-center justify-between">
+        <a th:href="@{/portal}" class="inline-flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-etiqa-yellow rounded-sm px-gutter-xs py-gutter-xs" aria-label="Etiqa Portal Home">
+          <span class="font-headline text-headline-md text-on-etiqa-yellow tracking-tight">Etiqa</span>
+        </a>
+        <span class="font-label text-label-sm text-on-etiqa-yellow" th:text="${customer.customerCode + ' · ' + customer.fullName}"></span>
+      </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 w-full">
+      <div class="w-full max-w-screen-sm mx-auto px-gutter-lg py-section flex flex-col gap-gutter-lg">
+
+        <!-- Back Link & Heading -->
+        <div class="flex flex-col items-start gap-gutter-sm">
+          <a th:href="@{/portal}" class="inline-flex items-center font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface rounded-sm transition-colors">
+            <span>← Back to Transaction Portal</span>
+          </a>
+          <h1 class="font-headline text-headline-lg text-light-on-surface text-balance">Request Payout</h1>
+          <p class="font-body text-body-md text-light-on-surface-variant text-pretty">Submit a claim payout request linked to an active policy with supporting evidence.</p>
+        </div>
+
+        <!-- Form Card -->
+        <article class="bg-light-surface-container-lowest border border-border-subtle rounded-md shadow-sm overflow-hidden">
+          <!-- Available Balance & Remaining Limit Banner -->
+          <div class="bg-light-surface-container-low border-b border-border-subtle px-gutter-xl py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+            <div>
+              <span class="block font-body text-label-sm text-light-on-surface-variant">Available eMoney Wallet Balance</span>
+              <span class="font-headline text-title-lg text-light-on-surface tabular-nums"
+                    th:text="${'RM ' + #numbers.formatDecimal(wallet.balance, 1, 'COMMA', 2, 'POINT')}"></span>
+            </div>
+            <div class="text-right">
+              <span class="block font-body text-label-sm text-light-on-surface-variant">Remaining Cumulative Limit</span>
+              <span class="font-headline text-title-md text-light-primary tabular-nums"
+                    th:text="${'RM ' + #numbers.formatDecimal(remainingLimit, 1, 'COMMA', 2, 'POINT')}"></span>
+            </div>
+          </div>
+
+          <!-- Form Body -->
+          <form id="payoutForm"
+                th:action="@{/payout/new}"
+                th:object="${payoutForm}"
+                method="post"
+                enctype="multipart/form-data"
+                novalidate
+                th:attr="data-balance=${wallet.balance}, data-remaining=${remainingLimit}"
+                class="p-gutter-xl flex flex-col gap-gutter-lg">
+
+            <div th:if="${successMessage}" class="p-gutter-md rounded border border-success/30 bg-success-tint text-success-dark text-body-md flex items-start gap-gutter-sm">
+              <span class="material-symbols-outlined text-[20px] shrink-0 mt-0.5" aria-hidden="true">check_circle</span>
+              <span th:text="${successMessage}"></span>
+            </div>
+
+            <div th:if="${eligibilityError}" role="alert" class="p-gutter-md rounded border border-light-error/30 bg-error-tint text-light-error text-body-md flex items-start gap-gutter-sm">
+              <span class="material-symbols-outlined text-[20px] shrink-0 mt-0.5" aria-hidden="true">error</span>
+              <span th:text="${eligibilityError}"></span>
+            </div>
+
+            <div th:if="${globalError}" role="alert" class="p-gutter-md rounded border border-light-error/30 bg-error-tint text-light-error text-body-md flex items-start gap-gutter-sm">
+              <span class="material-symbols-outlined text-[20px] shrink-0 mt-0.5" aria-hidden="true">error</span>
+              <span th:text="${globalError}"></span>
+            </div>
+
+            <!-- Active Policy Selection -->
+            <div class="flex flex-col gap-gutter-xs">
+              <label for="policyId" class="font-label text-label-lg text-light-on-surface">Active Policy <span class="text-light-error">*</span></label>
+              <select id="policyId" th:field="*{policyId}" th:disabled="${!canSubmit}" class="w-full rounded border border-border-subtle bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-2 focus:ring-light-primary/20">
+                <option value="">-- Select an eligible policy --</option>
+                <option th:each="p : ${policies}" th:value="${p.id}" th:text="${p.policyNumber + ' — ' + p.policyName}"></option>
+              </select>
+              <p class="font-body text-label-sm text-light-error font-medium" th:if="${#fields.hasErrors('policyId')}" th:errors="*{policyId}"></p>
+              <p id="clientPolicyError" class="font-body text-label-sm text-light-error font-medium"></p>
+            </div>
+
+            <!-- Payout Amount Input -->
+            <div class="flex flex-col gap-gutter-xs">
+              <label for="amount" class="font-label text-label-lg text-light-on-surface">Claim Payout Amount (RM) <span class="text-light-error">*</span></label>
+              <div class="flex items-center rounded border border-border-subtle bg-light-surface-container-lowest focus-within:border-light-primary focus-within:ring-2 focus-within:ring-light-primary/20">
+                <span class="pl-gutter-md pr-gutter-sm font-label text-label-lg text-light-on-surface-variant select-none">RM</span>
+                <input id="amount" type="number" step="0.01" min="10" th:field="*{amount}" th:disabled="${!canSubmit}" placeholder="0.00" class="w-full border-0 bg-transparent py-gutter-sm pr-gutter-md pl-0 font-body text-body-lg text-light-on-surface placeholder:text-light-outline focus:ring-0 tabular-nums">
+              </div>
+              <p class="font-body text-label-sm text-light-on-surface-variant tabular-nums">Min: RM 10.00 • Max: RM 10,000.00 cumulative across all policies</p>
+              <p class="font-body text-label-sm text-light-error font-medium" th:if="${#fields.hasErrors('amount')}" th:errors="*{amount}"></p>
+              <p id="clientAmountError" class="font-body text-label-sm text-light-error font-medium"></p>
+            </div>
+
+            <!-- Destination Bank Account -->
+            <div class="flex flex-col gap-gutter-xs">
+              <div class="flex items-center justify-between gap-2">
+                <label for="bankAccountId" class="font-label text-label-lg text-light-on-surface">Destination Bank Account <span class="text-light-error">*</span></label>
+                <a th:href="@{/bank-accounts/new(returnTo='payout')}" class="font-label text-label-sm text-light-primary hover:underline">+ Add New Bank Account</a>
+              </div>
+              <select id="bankAccountId" th:field="*{bankAccountId}" th:disabled="${!canSubmit}" class="w-full rounded border border-border-subtle bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-2 focus:ring-light-primary/20">
+                <option value="">-- Select a bank account --</option>
+                <option th:each="b : ${bankAccounts}" th:value="${b.id}" th:text="${b.bankName + ' (' + b.accountNumber + ') — ' + b.accountHolderName}"></option>
+              </select>
+              <p class="font-body text-label-sm text-light-error font-medium" th:if="${#fields.hasErrors('bankAccountId')}" th:errors="*{bankAccountId}"></p>
+              <p id="clientBankError" class="font-body text-label-sm text-light-error font-medium"></p>
+            </div>
+
+            <!-- Supporting Claim Files Upload -->
+            <div class="flex flex-col gap-gutter-xs">
+              <label for="files" class="font-label text-label-lg text-light-on-surface">Supporting Claim Documents <span class="text-light-error">*</span></label>
+              <label for="files" class="cursor-pointer rounded border-2 border-dashed border-border-subtle hover:border-light-primary bg-light-surface-container-low/60 px-gutter-md py-gutter-lg flex flex-col items-center justify-center text-center gap-gutter-xs transition-colors">
+                <span class="material-symbols-outlined text-[28px] text-light-primary" aria-hidden="true">upload_file</span>
+                <span class="font-label text-label-lg text-light-on-surface">Click to upload supporting evidence</span>
+                <span class="font-body text-label-sm text-light-on-surface-variant">Accepted: PDF, JPG, PNG (max 5 MB each, at least 1 file required)</span>
+                <input id="files" name="files" type="file" multiple accept=".pdf,.jpg,.jpeg,.png" th:disabled="${!canSubmit}" class="sr-only">
+              </label>
+
+              <ul id="selectedFileList" class="mt-gutter-xs divide-y divide-border-subtle rounded border border-border-subtle bg-light-surface-container-lowest empty:hidden"></ul>
+              <p class="font-body text-label-sm text-light-error font-medium" th:if="${fileError}" th:text="${fileError}"></p>
+              <p id="clientFileError" class="font-body text-label-sm text-light-error font-medium"></p>
+            </div>
+
+            <!-- Remarks -->
+            <div class="flex flex-col gap-gutter-xs">
+              <label for="remarks" class="font-label text-label-lg text-light-on-surface">Remarks (Optional)</label>
+              <textarea id="remarks" th:field="*{remarks}" rows="2" th:disabled="${!canSubmit}" placeholder="Brief description of claim" class="w-full rounded border border-border-subtle bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-2 focus:ring-light-primary/20"></textarea>
+              <p class="font-body text-label-sm text-light-error font-medium" th:if="${#fields.hasErrors('remarks')}" th:errors="*{remarks}"></p>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="pt-gutter-sm flex flex-col gap-gutter-sm">
+              <button type="submit" th:disabled="${!canSubmit}" class="w-full inline-flex items-center justify-center px-gutter-lg py-3 rounded bg-etiqa-yellow text-on-etiqa-yellow font-label text-label-lg hover:bg-light-primary hover:text-light-on-primary disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
+                <span>Submit Payout Request</span>
+              </button>
+              <a th:href="@{/portal}" class="w-full inline-flex items-center justify-center px-gutter-lg py-gutter-sm rounded font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low transition-colors">
+                <span>Cancel</span>
+              </a>
+            </div>
+          </form>
+        </article>
+      </div>
+    </main>
+  </div>
+
+  <script>
+  (function () {
+    const form = document.getElementById('payoutForm');
+    if (!form) return;
+    const fileInput = document.getElementById('files');
+    const fileListEl = document.getElementById('selectedFileList');
+    const maxBytes = 5 * 1024 * 1024;
+    const allowedExt = ['pdf', 'jpg', 'jpeg', 'png'];
+    let collectedFiles = [];
+
+    function syncInputAndRender() {
+      const dt = new DataTransfer();
+      collectedFiles.forEach(f => dt.items.add(f));
+      fileInput.files = dt.files;
+
+      fileListEl.innerHTML = '';
+      collectedFiles.forEach((f, idx) => {
+        const li = document.createElement('li');
+        li.className = 'px-3 py-2 flex items-center justify-between gap-2 text-body-md';
+        const label = document.createElement('span');
+        label.className = 'truncate text-light-on-surface';
+        label.textContent = f.name + ' (' + (f.size / 1024).toFixed(1) + ' KB)';
+        const rmBtn = document.createElement('button');
+        rmBtn.type = 'button';
+        rmBtn.className = 'font-label text-label-sm text-light-error hover:underline shrink-0';
+        rmBtn.textContent = 'Remove';
+        rmBtn.onclick = function () {
+          collectedFiles.splice(idx, 1);
+          syncInputAndRender();
+        };
+        li.appendChild(label);
+        li.appendChild(rmBtn);
+        fileListEl.appendChild(li);
+      });
+    }
+
+    if (fileInput) {
+      fileInput.addEventListener('change', function () {
+        Array.from(fileInput.files).forEach(f => collectedFiles.push(f));
+        syncInputAndRender();
+      });
+    }
+
+    form.addEventListener('submit', function (e) {
+      let valid = true;
+      const policyEl = document.getElementById('policyId');
+      const amountEl = document.getElementById('amount');
+      const bankEl = document.getElementById('bankAccountId');
+      const ePolicy = document.getElementById('clientPolicyError');
+      const eAmount = document.getElementById('clientAmountError');
+      const eBank = document.getElementById('clientBankError');
+      const eFile = document.getElementById('clientFileError');
+      [ePolicy, eAmount, eBank, eFile].forEach(el => el.textContent = '');
+
+      const balance = parseFloat(form.dataset.balance || '0');
+      const remaining = parseFloat(form.dataset.remaining || '0');
+
+      if (!policyEl.value) { ePolicy.textContent = 'Please select an active policy.'; valid = false; }
+      const amountVal = parseFloat(amountEl.value);
+      if (isNaN(amountVal) || amountVal < 10) { eAmount.textContent = 'Minimum payout request amount is RM10.00.'; valid = false; }
+      else if (amountVal > balance) { eAmount.textContent = 'Amount exceeds available balance (RM ' + balance.toFixed(2) + ').'; valid = false; }
+      else if (amountVal > remaining) { eAmount.textContent = 'Amount exceeds remaining RM10,000.00 cumulative limit (RM ' + remaining.toFixed(2) + ' left).'; valid = false; }
+
+      if (!bankEl.value) { eBank.textContent = 'Please select a destination bank account.'; valid = false; }
+
+      if (collectedFiles.length === 0) {
+        eFile.textContent = 'Please attach at least one supporting file (PDF, JPG, or PNG).';
+        valid = false;
+      } else {
+        for (const f of collectedFiles) {
+          const ext = f.name.split('.').pop().toLowerCase();
+          if (!allowedExt.includes(ext)) { eFile.textContent = 'Unsupported file format: ' + f.name; valid = false; break; }
+          if (f.size > maxBytes) { eFile.textContent = 'File exceeds 5 MB limit: ' + f.name; valid = false; break; }
+        }
+      }
+      if (!valid) e.preventDefault();
+    });
+  })();
+  </script>
+</body>
+</html>

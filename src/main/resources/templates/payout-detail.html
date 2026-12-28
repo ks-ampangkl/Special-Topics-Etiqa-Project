@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Payout Request Details — Etiqa</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script th:src="@{/js/tailwind-config.js}"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Red+Hat+Text:wght@500;600;700&family=Spline+Sans+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col bg-light-surface">
+
+    <header class="w-full bg-etiqa-yellow text-on-etiqa-yellow">
+      <div class="max-w-5xl mx-auto px-gutter-xl h-16 flex items-center justify-between">
+        <a th:href="@{/portal}" class="inline-flex items-center rounded-sm px-gutter-xs py-gutter-xs" aria-label="Etiqa Portal Home">
+          <span class="font-headline text-headline-md text-on-etiqa-yellow tracking-tight">Etiqa</span>
+        </a>
+        <span class="font-label text-label-sm text-on-etiqa-yellow" th:text="${customer.customerCode + ' · ' + customer.fullName}"></span>
+      </div>
+    </header>
+
+    <main class="flex-1 w-full">
+      <div class="w-full max-w-xl mx-auto px-gutter-lg py-section flex flex-col gap-gutter-lg">
+        <div class="flex flex-col items-start gap-gutter-sm">
+          <a th:href="@{/portal}" class="inline-flex items-center font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface rounded-sm transition-colors">
+            <span>← Back to Transaction Portal</span>
+          </a>
+          <h1 class="font-headline text-headline-lg text-light-on-surface">Payout Request Details</h1>
+        </div>
+
+        <article class="bg-light-surface-container-lowest border border-border-subtle rounded-md shadow-sm overflow-hidden">
+          <header class="px-gutter-xl py-gutter-md border-b border-border-subtle bg-light-surface-container-low flex items-center justify-between gap-gutter-md">
+            <div>
+              <p class="font-label text-label-sm text-light-on-surface-variant uppercase tracking-wider">Reference ID</p>
+              <p class="font-mono text-title-md text-light-on-surface tabular-nums" th:text="${request.referenceId}"></p>
+            </div>
+            <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full font-label text-label-sm"
+                  th:classappend="${request.status == 'PENDING' ? 'bg-etiqa-yellow-tint text-light-primary' : (request.status == 'REJECTED' ? 'bg-error-tint text-light-error' : 'bg-success-tint text-success-dark')}"
+                  th:text="${request.status.replace('_', ' ')}"></span>
+          </header>
+
+          <div class="p-gutter-xl flex flex-col gap-gutter-lg">
+            <dl class="divide-y divide-border-subtle rounded border border-border-subtle">
+              <div class="px-gutter-md py-gutter-sm flex justify-between gap-gutter-md">
+                <dt class="font-body text-body-md text-light-on-surface-variant">Associated Policy</dt>
+                <dd class="font-body text-body-md text-light-on-surface text-right" th:text="${request.policy.policyNumber + ' — ' + request.policy.policyName}"></dd>
+              </div>
+              <div class="px-gutter-md py-gutter-sm flex justify-between gap-gutter-md">
+                <dt class="font-body text-body-md text-light-on-surface-variant">Requested Amount</dt>
+                <dd class="font-headline text-title-md text-light-on-surface tabular-nums" th:text="${'RM ' + #numbers.formatDecimal(request.amount, 1, 'COMMA', 2, 'POINT')}"></dd>
+              </div>
+              <div class="px-gutter-md py-gutter-sm flex justify-between gap-gutter-md">
+                <dt class="font-body text-body-md text-light-on-surface-variant">Destination Bank</dt>
+                <dd class="font-body text-body-md text-light-on-surface text-right" th:text="${request.bankAccount.bankName + ' (' + request.bankAccount.accountNumber + ') — ' + request.bankAccount.accountHolderName}"></dd>
+              </div>
+              <div class="px-gutter-md py-gutter-sm flex justify-between gap-gutter-md">
+                <dt class="font-body text-body-md text-light-on-surface-variant">Submission Date</dt>
+                <dd class="font-mono text-body-md text-light-on-surface tabular-nums" th:text="${#temporals.format(request.submittedAt, 'dd MMM yyyy, HH:mm')}"></dd>
+              </div>
+              <div class="px-gutter-md py-gutter-sm flex justify-between gap-gutter-md">
+                <dt class="font-body text-body-md text-light-on-surface-variant">Remarks / Reason</dt>
+                <dd class="font-body text-body-md text-light-on-surface text-right" th:text="${request.remarks}"></dd>
+              </div>
+            </dl>
+
+            <div class="flex flex-col gap-gutter-xs">
+              <h2 class="font-label text-label-lg text-light-on-surface">Attached Supporting Files</h2>
+              <p th:if="${#lists.isEmpty(documents)}" class="font-body text-body-md text-light-on-surface-variant">No attached documents recorded (seeded record).</p>
+              <ul th:if="${!#lists.isEmpty(documents)}" class="divide-y divide-border-subtle rounded border border-border-subtle bg-light-surface-container-low">
+                <li th:each="doc : ${documents}" class="px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm text-body-md">
+                  <span class="inline-flex items-center gap-2 text-light-on-surface">
+                    <span class="material-symbols-outlined text-[18px] text-light-primary" aria-hidden="true">description</span>
+                    <span th:text="${doc.fileName}"></span>
+                  </span>
+                  <span class="font-mono text-label-sm text-light-on-surface-variant" th:text="${doc.contentType}"></span>
+                </li>
+              </ul>
+            </div>
+
+            <a th:href="@{/portal}" class="w-full inline-flex items-center justify-center px-gutter-lg py-3 rounded bg-etiqa-yellow text-on-etiqa-yellow font-label text-label-lg hover:bg-light-primary hover:text-light-on-primary transition-colors">
+              <span>Back to User Transaction Portal</span>
+            </a>
+          </div>
+        </article>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

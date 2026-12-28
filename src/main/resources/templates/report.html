@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Generate Financial Report — Etiqa</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script th:src="@{/js/tailwind-config.js}"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Red+Hat+Text:wght@500;600;700&family=Spline+Sans+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col bg-light-surface">
+
+    <!-- Top Navigation Bar -->
+    <header class="w-full bg-etiqa-yellow text-on-etiqa-yellow">
+      <div class="max-w-6xl mx-auto px-gutter-xl h-16 flex items-center justify-between">
+        <a th:href="@{/portal}" class="inline-flex items-center rounded-sm px-gutter-xs py-gutter-xs" aria-label="Etiqa Portal Home">
+          <span class="font-headline text-headline-md text-on-etiqa-yellow tracking-tight">Etiqa</span>
+        </a>
+        <span class="font-label text-label-sm text-on-etiqa-yellow" th:text="${customer.customerCode + ' · ' + customer.fullName}"></span>
+      </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-1 w-full">
+      <div class="max-w-6xl mx-auto px-gutter-xl py-section flex flex-col gap-gutter-xl">
+
+        <!-- Header & Back Navigation -->
+        <div class="flex flex-col items-start gap-gutter-xs">
+          <a th:href="@{/wallet(month=${selectedMonth}, year=${selectedYear})}" class="inline-flex items-center font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface rounded-sm transition-colors mb-gutter-xs">
+            <span>← Back to Wallet &amp; Transactions</span>
+          </a>
+          <h1 class="font-headline text-headline-lg text-light-on-surface text-balance">Generate Financial Report</h1>
+          <p class="font-body text-body-md text-light-on-surface-variant text-pretty">Filter, preview, and export your classified eMoney wallet transactions</p>
+        </div>
+
+        <!-- 2-Column Asymmetric Layout -->
+        <section aria-label="Report configuration and live preview" class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">
+
+          <!-- Left Column: Configuration Panel -->
+          <article class="lg:col-span-4 h-full bg-light-surface-container-lowest border border-border-subtle rounded-md p-gutter-xl shadow-sm flex flex-col justify-between gap-gutter-xl">
+            <form id="exportForm" th:action="@{/reports/export}" method="get" class="flex flex-col gap-gutter-lg">
+
+              <!-- Month & Year -->
+              <div class="grid grid-cols-2 gap-gutter-md">
+                <div class="flex flex-col gap-gutter-xs">
+                  <label for="month" class="font-label text-label-lg text-light-on-surface">Month</label>
+                  <select id="month" name="month" class="w-full rounded border border-border-subtle bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-2 focus:ring-light-primary/20">
+                    <option th:each="m : ${#numbers.sequence(1, 12)}"
+                            th:value="${m}"
+                            th:selected="${m == selectedMonth}"
+                            th:text="${T(java.time.Month).of(m).name()}"></option>
+                  </select>
+                </div>
+
+                <div class="flex flex-col gap-gutter-xs">
+                  <label for="year" class="font-label text-label-lg text-light-on-surface">Year</label>
+                  <select id="year" name="year" class="w-full rounded border border-border-subtle bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-2 focus:ring-light-primary/20">
+                    <option th:each="y : ${#numbers.sequence(2024, 2027)}"
+                            th:value="${y}"
+                            th:selected="${y == selectedYear}"
+                            th:text="${y}"></option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Category Filter -->
+              <div class="flex flex-col gap-gutter-xs">
+                <label for="category" class="font-label text-label-lg text-light-on-surface">Transaction Category</label>
+                <select id="category" name="category" class="w-full rounded border border-border-subtle bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-2 focus:ring-light-primary/20">
+                  <option value="ALL" selected>All Categories</option>
+                  <option value="CLAIMS_CREDITS">Claims / Credits</option>
+                  <option value="PAYOUTS">Payouts</option>
+                  <option value="WITHDRAWALS">Withdrawals</option>
+                </select>
+              </div>
+
+              <!-- File Format Selection (2x2 Grid) -->
+              <fieldset class="flex flex-col gap-gutter-xs">
+                <legend class="font-label text-label-lg text-light-on-surface mb-gutter-xs">Export File Format</legend>
+                <div id="formatGrid" class="grid grid-cols-2 gap-gutter-sm">
+                  <label class="format-tile cursor-pointer rounded border-2 border-etiqa-yellow bg-etiqa-yellow-tint px-gutter-md py-gutter-sm flex items-center justify-center font-label text-label-lg text-light-on-surface">
+                    <input type="radio" name="format" value="PDF" checked class="sr-only">
+                    <span>PDF</span>
+                  </label>
+                  <label class="format-tile cursor-pointer rounded border border-border-subtle bg-light-surface-container-lowest px-gutter-md py-gutter-sm flex items-center justify-center font-label text-label-lg text-light-on-surface-variant hover:border-light-outline">
+                    <input type="radio" name="format" value="EXCEL" class="sr-only">
+                    <span>Excel (.xlsx)</span>
+                  </label>
+                  <label class="format-tile cursor-pointer rounded border border-border-subtle bg-light-surface-container-lowest px-gutter-md py-gutter-sm flex items-center justify-center font-label text-label-lg text-light-on-surface-variant hover:border-light-outline">
+                    <input type="radio" name="format" value="DOCX" class="sr-only">
+                    <span>DOCX</span>
+                  </label>
+                  <label class="format-tile cursor-pointer rounded border border-border-subtle bg-light-surface-container-lowest px-gutter-md py-gutter-sm flex items-center justify-center font-label text-label-lg text-light-on-surface-variant hover:border-light-outline">
+                    <input type="radio" name="format" value="XML" class="sr-only">
+                    <span>XML</span>
+                  </label>
+                </div>
+              </fieldset>
+
+              <!-- Primary Action Button -->
+              <button id="generateBtn" type="submit" disabled class="mt-2 w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-3 rounded bg-etiqa-yellow text-on-etiqa-yellow font-label text-label-lg hover:bg-light-primary hover:text-light-on-primary disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">download</span>
+                <span>Generate Report</span>
+              </button>
+            </form>
+          </article>
+
+          <!-- Right Column: Live Document Preview Card -->
+          <article class="lg:col-span-8 h-full bg-light-surface-container-lowest border border-border-subtle rounded-md shadow-sm overflow-hidden flex flex-col">
+            <header class="px-gutter-xl py-gutter-md border-b border-border-subtle flex flex-wrap items-center justify-between gap-gutter-sm">
+              <h2 class="font-headline text-title-md text-light-on-surface">Live Document Preview</h2>
+              <span id="previewBadge" class="inline-flex items-center px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-low border border-border-subtle font-label text-label-sm text-light-on-surface-variant">Loading...</span>
+            </header>
+
+            <div class="p-gutter-xl bg-light-surface-container-low flex-1 flex flex-col">
+              <div class="bg-light-surface-container-lowest border border-border-subtle rounded p-gutter-xl flex-1 flex flex-col gap-gutter-lg shadow-sm">
+
+                <!-- Preview Document Header -->
+                <div class="pb-gutter-md border-b border-border-subtle flex flex-col gap-gutter-xs">
+                  <span class="font-headline text-title-md text-light-primary">Etiqa</span>
+                  <h3 id="previewTitle" class="font-headline text-title-lg text-light-on-surface">Personal eMoney Financial Statement</h3>
+                  <p class="font-body text-body-md text-light-on-surface-variant" th:text="${'Account Holder: ' + customer.fullName + ' (' + customer.customerCode + ')'}"></p>
+                </div>
+
+                <!-- 3-Column Mini Summary Strip -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md rounded bg-light-surface-container-low border border-border-subtle p-gutter-md">
+                  <div class="flex flex-col gap-gutter-xs">
+                    <span class="font-body text-label-sm text-light-on-surface-variant">Matching Records</span>
+                    <span id="sumCount" class="font-headline text-title-md text-light-on-surface tabular-nums">0</span>
+                  </div>
+                  <div class="flex flex-col gap-gutter-xs">
+                    <span class="font-body text-label-sm text-light-on-surface-variant">Total Credits</span>
+                    <span id="sumCredits" class="font-headline text-title-md text-success tabular-nums">RM 0.00</span>
+                  </div>
+                  <div class="flex flex-col gap-gutter-xs">
+                    <span class="font-body text-label-sm text-light-on-surface-variant">Total Withdrawals</span>
+                    <span id="sumWithdrawals" class="font-headline text-title-md text-light-error tabular-nums">RM 0.00</span>
+                  </div>
+                </div>
+
+                <!-- Dynamic Preview Table -->
+                <div id="previewContainer" class="flex-1 flex flex-col justify-center"></div>
+              </div>
+            </div>
+          </article>
+
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script th:inline="javascript">
+  (function () {
+    const previewUrl = /*[[@{/reports/preview}]]*/ '/etiqaplus/reports/preview';
+    const monthEl = document.getElementById('month');
+    const yearEl = document.getElementById('year');
+    const categoryEl = document.getElementById('category');
+    const container = document.getElementById('previewContainer');
+    const generateBtn = document.getElementById('generateBtn');
+    const previewBadge = document.getElementById('previewBadge');
+    const previewTitle = document.getElementById('previewTitle');
+    const sumCount = document.getElementById('sumCount');
+    const sumCredits = document.getElementById('sumCredits');
+    const sumWithdrawals = document.getElementById('sumWithdrawals');
+
+    function selectedFormat() {
+      const checked = document.querySelector('input[name="format"]:checked');
+      return checked ? checked.value : 'PDF';
+    }
+
+    function updateFormatStyles() {
+      document.querySelectorAll('.format-tile').forEach(tile => {
+        const input = tile.querySelector('input[type="radio"]');
+        if (input.checked) {
+          tile.className = 'format-tile cursor-pointer rounded border-2 border-etiqa-yellow bg-etiqa-yellow-tint px-gutter-md py-gutter-sm flex items-center justify-center font-label text-label-lg text-light-on-surface';
+        } else {
+          tile.className = 'format-tile cursor-pointer rounded border border-border-subtle bg-light-surface-container-lowest px-gutter-md py-gutter-sm flex items-center justify-center font-label text-label-lg text-light-on-surface-variant hover:border-light-outline';
+        }
+      });
+      updateHeaderMeta();
+    }
+
+    function updateHeaderMeta() {
+      const mText = monthEl.options[monthEl.selectedIndex].text;
+      const cText = categoryEl.options[categoryEl.selectedIndex].text;
+      previewBadge.textContent = mText + ' ' + yearEl.value + ' • ' + cText + ' • ' + selectedFormat();
+      previewTitle.textContent = 'Personal eMoney Financial Statement — ' + mText + ' ' + yearEl.value;
+    }
+
+    async function loadPreview() {
+      updateHeaderMeta();
+      container.innerHTML = '<p class="text-center text-body-md text-light-on-surface-variant py-8">Loading preview...</p>';
+      generateBtn.disabled = true;
+
+      const params = new URLSearchParams({
+        month: monthEl.value,
+        year: yearEl.value,
+        category: categoryEl.value
+      });
+
+      try {
+        const res = await fetch(previewUrl + '?' + params.toString());
+        if (!res.ok) throw new Error('Preview failed');
+        const data = await res.json();
+        const entries = data.entries || [];
+
+        let credits = 0, withdrawals = 0;
+        entries.forEach(e => {
+          const amt = Number(e.amount) || 0;
+          if (e.category === 'Withdrawals') withdrawals += amt;
+          else credits += amt;
+        });
+
+        sumCount.textContent = entries.length;
+        sumCredits.textContent = 'RM ' + credits.toFixed(2);
+        sumWithdrawals.textContent = 'RM ' + withdrawals.toFixed(2);
+
+        if (entries.length === 0) {
+          container.innerHTML = '<div class="py-section flex flex-col items-center justify-center text-center gap-gutter-sm border border-dashed border-border-subtle rounded">'
+            + '<span class="material-symbols-outlined text-[32px] text-light-outline">find_in_page</span>'
+            + '<p class="font-body text-body-md text-light-on-surface-variant">No transactions found for the selected filter criteria</p></div>';
+          generateBtn.disabled = true;
+          return;
+        }
+
+        let html = '<div class="overflow-x-auto border border-border-subtle rounded"><table class="w-full text-left border-collapse">'
+          + '<thead><tr class="bg-light-surface-container-low border-b border-border-subtle">'
+          + '<th class="px-3 py-2 font-label text-label-sm text-light-on-surface-variant uppercase">Ref ID</th>'
+          + '<th class="px-3 py-2 font-label text-label-sm text-light-on-surface-variant uppercase">Date</th>'
+          + '<th class="px-3 py-2 font-label text-label-sm text-light-on-surface-variant uppercase">Category</th>'
+          + '<th class="px-3 py-2 font-label text-label-sm text-light-on-surface-variant uppercase">Description</th>'
+          + '<th class="px-3 py-2 font-label text-label-sm text-light-on-surface-variant uppercase text-right">Amount (RM)</th>'
+          + '</tr></thead><tbody class="divide-y divide-border-subtle">';
+
+        entries.forEach(e => {
+          html += '<tr>'
+            + '<td class="px-3 py-2 font-mono text-label-sm text-light-on-surface">' + e.referenceId + '</td>'
+            + '<td class="px-3 py-2 font-body text-label-sm text-light-on-surface-variant">' + e.date + '</td>'
+            + '<td class="px-3 py-2 font-label text-label-sm text-light-on-surface">' + e.category + '</td>'
+            + '<td class="px-3 py-2 font-body text-label-sm text-light-on-surface-variant">' + e.description + '</td>'
+            + '<td class="px-3 py-2 font-headline text-label-lg text-light-on-surface text-right tabular-nums">' + Number(e.amount).toFixed(2) + '</td>'
+            + '</tr>';
+        });
+        html += '</tbody></table></div>';
+
+        container.innerHTML = html;
+        generateBtn.disabled = false;
+      } catch (err) {
+        container.innerHTML = '<div class="p-4 rounded bg-error-tint text-light-error text-body-md">Unable to load report preview. Please try again.</div>';
+        generateBtn.disabled = true;
+      }
+    }
+
+    document.querySelectorAll('input[name="format"]').forEach(r => r.addEventListener('change', updateFormatStyles));
+    [monthEl, yearEl, categoryEl].forEach(el => el.addEventListener('change', loadPreview));
+    loadPreview();
+  })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Add New Bank Account — Etiqa</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script th:src="@{/js/tailwind-config.js}"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Red+Hat+Text:wght@500;600;700&family=Spline+Sans+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col bg-light-surface">
+
+    <header class="w-full bg-etiqa-yellow text-on-etiqa-yellow">
+      <div class="max-w-5xl mx-auto px-gutter-xl h-16 flex items-center justify-between">
+        <a th:href="@{/portal}" class="inline-flex items-center rounded-sm px-gutter-xs py-gutter-xs" aria-label="Etiqa Portal Home">
+          <span class="font-headline text-headline-md text-on-etiqa-yellow tracking-tight">Etiqa</span>
+        </a>
+        <span class="font-label text-label-sm text-on-etiqa-yellow" th:text="${customer.customerCode + ' · ' + customer.fullName}"></span>
+      </div>
+    </header>
+
+    <main class="flex-1 w-full">
+      <div class="w-full max-w-screen-sm mx-auto px-gutter-lg py-section flex flex-col gap-gutter-lg">
+        <div class="flex flex-col items-start gap-gutter-sm">
+          <a th:href="@{${returnTo == 'withdraw' ? '/withdraw' : '/payout/new'}}" class="inline-flex items-center font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface rounded-sm transition-colors">
+            <span th:text="${returnTo == 'withdraw' ? '← Back to Withdraw Funds' : '← Back to Request Payout'}"></span>
+          </a>
+          <h1 class="font-headline text-headline-lg text-light-on-surface">Add New Bank Account</h1>
+          <p class="font-body text-body-md text-light-on-surface-variant">Save and verify a personal Malaysian bank account for payouts and withdrawals.</p>
+        </div>
+
+        <article class="bg-light-surface-container-lowest border border-border-subtle rounded-md shadow-sm p-gutter-xl">
+          <form th:action="@{/bank-accounts/new(returnTo=${returnTo})}" th:object="${bankForm}" method="post" novalidate class="flex flex-col gap-gutter-lg">
+
+            <div class="flex flex-col gap-gutter-xs">
+              <label for="bankName" class="font-label text-label-lg text-light-on-surface">Bank Name <span class="text-light-error">*</span></label>
+              <input id="bankName" type="text" th:field="*{bankName}" placeholder="e.g. Maybank, CIMB Bank, RHB Bank" class="w-full rounded border border-border-subtle bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-2 focus:ring-light-primary/20">
+              <p class="font-body text-label-sm text-light-error font-medium" th:if="${#fields.hasErrors('bankName')}" th:errors="*{bankName}"></p>
+            </div>
+
+            <div class="flex flex-col gap-gutter-xs">
+              <label for="accountNumber" class="font-label text-label-lg text-light-on-surface">Account Number <span class="text-light-error">*</span></label>
+              <input id="accountNumber" type="text" th:field="*{accountNumber}" placeholder="8 to 20 digits" class="w-full rounded border border-border-subtle bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-mono text-body-md text-light-on-surface focus:border-light-primary focus:ring-2 focus:ring-light-primary/20">
+              <p class="font-body text-label-sm text-light-error font-medium" th:if="${#fields.hasErrors('accountNumber')}" th:errors="*{accountNumber}"></p>
+            </div>
+
+            <div class="flex flex-col gap-gutter-xs">
+              <label for="accountHolderName" class="font-label text-label-lg text-light-on-surface">Account Holder Name <span class="text-light-error">*</span></label>
+              <input id="accountHolderName" type="text" th:field="*{accountHolderName}" placeholder="Full name as on bank account" class="w-full rounded border border-border-subtle bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-2 focus:ring-light-primary/20">
+              <p class="font-body text-label-sm text-light-error font-medium" th:if="${#fields.hasErrors('accountHolderName')}" th:errors="*{accountHolderName}"></p>
+            </div>
+
+            <div class="pt-gutter-sm flex flex-col gap-gutter-sm">
+              <button type="submit" class="w-full inline-flex items-center justify-center px-gutter-lg py-3 rounded bg-etiqa-yellow text-on-etiqa-yellow font-label text-label-lg hover:bg-light-primary hover:text-light-on-primary transition-colors">
+                <span>Save &amp; Verify Bank Account</span>
+              </button>
+              <a th:href="@{${returnTo == 'withdraw' ? '/withdraw' : '/payout/new'}}" class="w-full inline-flex items-center justify-center px-gutter-lg py-gutter-sm rounded font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low transition-colors">
+                <span>Cancel</span>
+              </a>
+            </div>
+          </form>
+        </article>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

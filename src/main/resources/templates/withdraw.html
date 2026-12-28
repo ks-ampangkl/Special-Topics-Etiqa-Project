@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Withdraw Funds — Etiqa</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script th:src="@{/js/tailwind-config.js}"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Red+Hat+Text:wght@500;600;700&family=Spline+Sans+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col bg-light-surface relative">
+
+    <!-- Top Navigation Bar -->
+    <header class="w-full bg-etiqa-yellow text-on-etiqa-yellow">
+      <div class="max-w-5xl mx-auto px-gutter-xl h-16 flex items-center justify-between">
+        <a th:href="@{/portal}" class="inline-flex items-center rounded-sm px-gutter-xs py-gutter-xs" aria-label="Etiqa Portal Home">
+          <span class="font-headline text-headline-md text-on-etiqa-yellow tracking-tight">Etiqa</span>
+        </a>
+        <div class="flex items-center gap-gutter-sm">
+          <span class="hidden sm:inline-block font-label text-label-sm text-on-etiqa-yellow" th:text="${customer.customerCode + ' · ' + customer.fullName}"></span>
+          <form th:action="@{/logout}" method="post" class="m-0">
+            <button type="submit" class="inline-flex items-center gap-1 px-3 py-1.5 rounded border border-on-etiqa-yellow/40 hover:bg-on-etiqa-yellow/10 font-label text-label-sm text-on-etiqa-yellow transition-colors">
+              <span>End Session</span>
+            </button>
+          </form>
+        </div>
+      </div>
+    </header>
+
+    <!-- Realtime Notification Popup (UC004 Step 9 & E1) -->
+    <aside id="realtimePopup"
+           th:if="${popupMessage != null}"
+           role="alert"
+           aria-live="polite"
+           class="toast-enter fixed top-20 right-6 z-40 max-w-sm bg-light-surface-container-lowest border rounded-md shadow-lg px-gutter-md py-gutter-sm flex items-start gap-gutter-sm"
+           th:classappend="${popupType == 'success' ? 'border-success/40' : 'border-light-error/40'}">
+      <span class="material-symbols-outlined text-[22px] shrink-0 mt-0.5"
+            th:classappend="${popupType == 'success' ? 'text-success' : 'text-light-error'}"
+            style="font-variation-settings: 'FILL' 1;"
+            th:text="${popupType == 'success' ? 'check_circle' : 'error'}"
+            aria-hidden="true"></span>
+      <div class="flex-1">
+        <p class="font-label text-label-lg text-light-on-surface" th:text="${popupTitle}">Notification</p>
+        <p class="font-body text-label-sm text-light-on-surface-variant tabular-nums" th:text="${popupMessage}"></p>
+      </div>
+      <button type="button" onclick="document.getElementById('realtimePopup').remove();" class="text-light-outline hover:text-light-on-surface" aria-label="Close notification">
+        <span class="material-symbols-outlined text-[18px]">close</span>
+      </button>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 w-full">
+      <div class="w-full max-w-screen-sm mx-auto px-gutter-lg py-section flex flex-col gap-gutter-lg">
+
+        <!-- Back Link & Heading -->
+        <div class="flex flex-col items-start gap-gutter-sm">
+          <a th:href="@{/portal}" class="inline-flex items-center font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface rounded-sm transition-colors">
+            <span>← Back to Transaction Portal</span>
+          </a>
+          <h1 class="font-headline text-headline-lg text-light-on-surface text-balance">Withdraw Funds</h1>
+          <p class="font-body text-body-md text-light-on-surface-variant text-pretty">Transfer funds from your active eMoney wallet to your personal bank account.</p>
+        </div>
+
+        <!-- Withdrawal Card -->
+        <article class="bg-light-surface-container-lowest border border-border-subtle rounded-md shadow-sm overflow-hidden">
+          <!-- Available Balance & Status Banner -->
+          <div class="bg-light-surface-container-low border-b border-border-subtle px-gutter-xl py-gutter-md flex items-center justify-between gap-gutter-md">
+            <div>
+              <span class="block font-body text-label-sm text-light-on-surface-variant">Available eMoney Wallet Balance</span>
+              <span class="font-headline text-title-lg text-light-on-surface tabular-nums"
+                    th:text="${'RM ' + #numbers.formatDecimal(walletStatus.balance, 1, 'COMMA', 2, 'POINT')}"></span>
+            </div>
+            <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full font-label text-label-sm"
+                  th:classappend="${walletStatus.active ? 'bg-success-tint text-success-dark' : 'bg-error-tint text-light-error'}"
+                  th:text="${walletStatus.walletStatus}"></span>
+          </div>
+
+          <!-- Withdrawal Form -->
+          <form id="withdrawForm"
+                th:action="@{/withdraw}"
+                th:object="${withdrawalForm}"
+                method="post"
+                novalidate
+                th:attr="data-balance=${walletStatus.balance}, data-eligible=${walletStatus.eligible}"
+                class="p-gutter-xl flex flex-col gap-gutter-lg">
+
+            <div th:if="${successMessage}" class="p-gutter-md rounded border border-success/30 bg-success-tint text-success-dark text-body-md flex items-start gap-gutter-sm">
+              <span class="material-symbols-outlined text-[20px] shrink-0 mt-0.5" aria-hidden="true">check_circle</span>
+              <span th:text="${successMessage}"></span>
+            </div>
+
+            <div th:if="${notificationWarning}" class="p-gutter-md rounded border border-etiqa-yellow bg-etiqa-yellow-tint text-light-primary text-body-md" th:text="${notificationWarning}"></div>
+
+            <div th:if="${globalError}" role="alert" class="p-gutter-md rounded border border-light-error/30 bg-error-tint text-light-error text-body-md flex items-start gap-gutter-sm">
+              <span class="material-symbols-outlined text-[20px] shrink-0 mt-0.5" aria-hidden="true">error</span>
+              <span th:text="${globalError}"></span>
+            </div>
+
+            <!-- E1 / E2 Eligibility Alert -->
+            <div th:if="${!walletStatus.eligible}" role="alert" class="p-gutter-md rounded border border-etiqa-yellow bg-etiqa-yellow-tint/70 text-light-on-surface text-body-md flex items-start gap-gutter-sm">
+              <span class="material-symbols-outlined text-[20px] text-light-primary shrink-0 mt-0.5" aria-hidden="true">info</span>
+              <span th:text="${walletStatus.message}"></span>
+            </div>
+
+            <!-- Withdrawal Amount Input -->
+            <div class="flex flex-col gap-gutter-xs">
+              <label for="amount" class="font-label text-label-lg text-light-on-surface">Withdrawal Amount (RM) <span class="text-light-error">*</span></label>
+              <div class="flex items-center rounded border border-border-subtle bg-light-surface-container-lowest focus-within:border-light-primary focus-within:ring-2 focus-within:ring-light-primary/20">
+                <span class="pl-gutter-md pr-gutter-sm font-label text-label-lg text-light-on-surface-variant select-none">RM</span>
+                <input id="amount" type="number" step="0.01" min="10" th:field="*{amount}" th:disabled="${!walletStatus.eligible}" placeholder="0.00" class="w-full border-0 bg-transparent py-gutter-sm pr-gutter-md pl-0 font-body text-body-lg text-light-on-surface placeholder:text-light-outline focus:ring-0 tabular-nums">
+              </div>
+              <p class="font-body text-label-sm text-light-on-surface-variant tabular-nums">Minimum wallet balance required: RM 10.00 • Enter an amount within your available balance</p>
+              <p class="font-body text-label-sm text-light-error font-medium" th:if="${#fields.hasErrors('amount')}" th:errors="*{amount}"></p>
+              <p id="clientAmountError" class="font-body text-label-sm text-light-error font-medium"></p>
+            </div>
+
+            <!-- Personal Bank Account Selection -->
+            <div class="flex flex-col gap-gutter-xs">
+              <div class="flex items-center justify-between gap-2">
+                <label for="bankAccountId" class="font-label text-label-lg text-light-on-surface">Select Destination Personal Bank Account <span class="text-light-error">*</span></label>
+                <a th:href="@{/bank-accounts/new(returnTo='withdraw')}" class="font-label text-label-sm text-light-primary hover:underline">+ Add New Bank Account</a>
+              </div>
+              <select id="bankAccountId" th:field="*{bankAccountId}" th:disabled="${!walletStatus.eligible}" class="w-full rounded border border-border-subtle bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-2 focus:ring-light-primary/20">
+                <option value="">-- Select a personal bank account --</option>
+                <option th:each="b : ${bankAccounts}" th:value="${b.id}" th:text="${b.bankName + ' (' + b.accountNumber + ') — ' + b.accountHolderName}"></option>
+              </select>
+              <p class="font-body text-label-sm text-light-error font-medium" th:if="${#fields.hasErrors('bankAccountId')}" th:errors="*{bankAccountId}"></p>
+              <p id="clientBankError" class="font-body text-label-sm text-light-error font-medium"></p>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex flex-col gap-gutter-sm">
+              <button type="submit" th:disabled="${!walletStatus.eligible}" class="w-full inline-flex items-center justify-center px-gutter-lg py-3 rounded bg-etiqa-yellow text-on-etiqa-yellow font-label text-label-lg hover:bg-light-primary hover:text-light-on-primary disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
+                <span>Confirm Withdrawal</span>
+              </button>
+              <a th:href="@{/portal}" class="w-full inline-flex items-center justify-center px-gutter-lg py-gutter-sm rounded font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low transition-colors">
+                <span>Cancel</span>
+              </a>
+            </div>
+          </form>
+        </article>
+
+        <!-- Recent Withdrawals Table -->
+        <article class="bg-light-surface-container-lowest border border-border-subtle rounded-md shadow-sm overflow-hidden">
+          <header class="px-gutter-xl py-gutter-md border-b border-border-subtle bg-light-surface-container-low flex items-center justify-between">
+            <h2 class="font-headline text-title-md text-light-on-surface">Recent Withdrawals</h2>
+            <span class="font-label text-label-sm text-light-on-surface-variant tabular-nums" th:text="${#lists.size(recentWithdrawals)}">0</span>
+          </header>
+
+          <div th:if="${#lists.isEmpty(recentWithdrawals)}" class="p-gutter-xl text-center text-body-md text-light-on-surface-variant">
+            No withdrawals recorded yet.
+          </div>
+
+          <div th:if="${!#lists.isEmpty(recentWithdrawals)}" class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-border-subtle bg-light-surface-container-low/50">
+                  <th class="px-gutter-lg py-gutter-sm font-label text-label-sm text-light-on-surface-variant uppercase">Reference ID</th>
+                  <th class="px-gutter-lg py-gutter-sm font-label text-label-sm text-light-on-surface-variant uppercase">Description</th>
+                  <th class="px-gutter-lg py-gutter-sm font-label text-label-sm text-light-on-surface-variant uppercase text-right">Amount (RM)</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border-subtle">
+                <tr th:each="tx : ${recentWithdrawals}">
+                  <td class="px-gutter-lg py-gutter-sm font-mono text-label-sm text-light-on-surface" th:text="${tx.referenceId}"></td>
+                  <td class="px-gutter-lg py-gutter-sm font-body text-body-md text-light-on-surface-variant">
+                    <div th:text="${tx.description}"></div>
+                    <div class="text-label-sm text-light-outline" th:text="${#temporals.format(tx.createdAt, 'dd MMM yyyy, HH:mm')}"></div>
+                  </td>
+                  <td class="px-gutter-lg py-gutter-sm font-headline text-title-md text-light-error text-right tabular-nums" th:text="${'- ' + #numbers.formatDecimal(tx.amount, 1, 'COMMA', 2, 'POINT')}"></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+      </div>
+    </main>
+  </div>
+
+  <script>
+  (function () {
+    const form = document.getElementById('withdrawForm');
+    if (!form) return;
+    form.addEventListener('submit', function (e) {
+      if (form.dataset.eligible !== 'true') { e.preventDefault(); return; }
+      let valid = true;
+      const amountEl = document.getElementById('amount');
+      const bankEl = document.getElementById('bankAccountId');
+      const eAmount = document.getElementById('clientAmountError');
+      const eBank = document.getElementById('clientBankError');
+      eAmount.textContent = '';
+      eBank.textContent = '';
+
+      const balance = parseFloat(form.dataset.balance || '0');
+      const amountVal = parseFloat(amountEl.value);
+
+      if (balance < 10) { eAmount.textContent = 'Wallet balance must be at least RM10.00 to withdraw.'; valid = false; }
+      else if (isNaN(amountVal) || amountVal < 10) { eAmount.textContent = 'Please enter a valid withdrawal amount of at least RM10.00.'; valid = false; }
+      else if (amountVal > balance) { eAmount.textContent = 'Withdrawal amount exceeds your available balance (RM ' + balance.toFixed(2) + ').'; valid = false; }
+
+      if (!bankEl.value) { eBank.textContent = 'Please select a personal bank account.'; valid = false; }
+      if (!valid) e.preventDefault();
+    });
+  })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>User Transaction Portal — Etiqa</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script th:src="@{/js/tailwind-config.js}"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Red+Hat+Text:wght@500;600;700&family=Spline+Sans+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col bg-light-surface">
+
+    <!-- Top Navigation Bar -->
+    <header class="w-full bg-etiqa-yellow text-on-etiqa-yellow">
+      <div class="max-w-5xl mx-auto px-gutter-xl h-16 flex items-center justify-between">
+        <a th:href="@{/portal}" class="inline-flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-etiqa-yellow rounded-sm px-gutter-xs py-gutter-xs" aria-label="Etiqa Portal Home">
+          <span class="font-headline text-headline-md text-on-etiqa-yellow tracking-tight">Etiqa</span>
+        </a>
+
+        <nav class="flex items-center gap-gutter-sm" aria-label="Account and portal menu">
+          <a th:href="@{/wallet}" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-on-etiqa-yellow/10 hover:bg-on-etiqa-yellow/20 font-label text-label-sm text-on-etiqa-yellow transition-colors">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">account_balance_wallet</span>
+            <span>Wallet &amp; History</span>
+          </a>
+
+          <span class="hidden md:inline-block font-label text-label-sm text-on-etiqa-yellow/90 px-2"
+                th:text="${customer.customerCode + ' · ' + customer.fullName}"></span>
+
+          <form th:action="@{/logout}" method="post" class="m-0">
+            <button type="submit" class="inline-flex items-center gap-1 px-3 py-1.5 rounded border border-on-etiqa-yellow/40 hover:bg-on-etiqa-yellow/10 font-label text-label-sm text-on-etiqa-yellow transition-colors">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">logout</span>
+              <span>End Session</span>
+            </button>
+          </form>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 w-full">
+      <div class="max-w-5xl mx-auto px-gutter-xl py-section flex flex-col gap-gutter-xl">
+
+        <!-- Page Heading & Wallet Quick Strip -->
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-gutter-md">
+          <div>
+            <h1 class="font-headline text-headline-lg text-light-on-surface text-balance">User Transaction Portal</h1>
+            <p class="font-body text-body-md text-light-on-surface-variant">Manage claim payouts, eMoney withdrawals, and track submission progress.</p>
+          </div>
+
+          <div th:if="${wallet != null}" class="inline-flex items-center gap-gutter-md bg-light-surface-container-lowest border border-border-subtle rounded-md px-gutter-lg py-gutter-sm shadow-sm">
+            <div>
+              <p class="font-label text-label-sm text-light-on-surface-variant">Available Balance</p>
+              <p class="font-headline text-title-lg text-light-on-surface tabular-nums"
+                 th:text="${'RM ' + #numbers.formatDecimal(wallet.balance, 1, 'COMMA', 2, 'POINT')}"></p>
+            </div>
+            <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full font-label text-label-sm"
+                  th:classappend="${wallet.status == 'ACTIVE' ? 'bg-success-tint text-success-dark' : 'bg-error-tint text-light-error'}"
+                  th:text="${wallet.status}"></span>
+          </div>
+        </div>
+
+        <div th:if="${portalError}" role="alert" class="p-gutter-md rounded border border-light-error/30 bg-error-tint text-light-error text-body-md flex items-center gap-gutter-sm">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">error</span>
+          <span th:text="${portalError}"></span>
+        </div>
+
+        <!-- Balanced 2-Column Horizontal Action Grid -->
+        <section aria-label="Primary transaction actions" class="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg items-stretch">
+
+          <!-- Left Action Card: Request Payout (UC003) -->
+          <a th:href="@{/payout/new}" class="group h-full min-h-[220px] bg-light-surface-container-lowest border border-border-subtle rounded-md p-card-pad flex flex-col items-center justify-center text-center gap-gutter-lg shadow-sm hover:shadow-md hover:border-light-outline hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-[box-shadow,border-color,transform] duration-card-hover">
+            <div class="w-14 h-14 flex items-center justify-center relative" aria-hidden="true">
+              <div class="w-12 h-12 rounded bg-etiqa-yellow-tint border border-etiqa-yellow rotate-45 flex items-center justify-center group-hover:bg-etiqa-yellow transition-colors duration-card-hover">
+                <span class="material-symbols-outlined -rotate-45 text-on-etiqa-yellow text-[24px]">request_quote</span>
+              </div>
+            </div>
+            <div class="flex flex-col items-center gap-gutter-xs max-w-xs">
+              <h2 class="font-headline text-title-lg text-light-on-surface">Request Payout</h2>
+              <p class="font-body text-body-md text-light-on-surface-variant text-pretty">Submit a new claim payout request</p>
+            </div>
+          </a>
+
+          <!-- Right Action Card: Withdraw Funds (UC004) -->
+          <a th:href="@{/withdraw}" class="group h-full min-h-[220px] bg-light-surface-container-lowest border border-border-subtle rounded-md p-card-pad flex flex-col items-center justify-center text-center gap-gutter-lg shadow-sm hover:shadow-md hover:border-light-outline hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-[box-shadow,border-color,transform] duration-card-hover">
+            <div class="w-14 h-14 flex items-center justify-center relative" aria-hidden="true">
+              <div class="w-12 h-12 rounded bg-etiqa-yellow-tint border border-etiqa-yellow rotate-45 flex items-center justify-center group-hover:bg-etiqa-yellow transition-colors duration-card-hover">
+                <span class="material-symbols-outlined -rotate-45 text-on-etiqa-yellow text-[24px]">account_balance</span>
+              </div>
+            </div>
+            <div class="flex flex-col items-center gap-gutter-xs max-w-xs">
+              <h2 class="font-headline text-title-lg text-light-on-surface">Withdraw Funds</h2>
+              <p class="font-body text-body-md text-light-on-surface-variant text-pretty">Transfer available balance to your personal bank account</p>
+            </div>
+          </a>
+
+        </section>
+
+        <!-- UC005: Payout Progress Dashboard -->
+        <section aria-labelledby="payout-progress-heading">
+          <article class="bg-light-surface-container-lowest border border-border-subtle rounded-md shadow-sm overflow-hidden">
+
+            <!-- Dashboard Header with Filter & Sort Controls (A1) -->
+            <header class="px-gutter-xl py-gutter-lg border-b border-border-subtle flex flex-col md:flex-row md:items-center justify-between gap-gutter-md">
+              <div>
+                <h2 id="payout-progress-heading" class="font-headline text-title-lg text-light-on-surface">Payout Progress Dashboard</h2>
+                <p class="font-body text-body-md text-light-on-surface-variant">Track the status and remarks of your submitted claim payout requests.</p>
+              </div>
+
+              <form th:action="@{/portal}" method="get" class="flex flex-wrap items-center gap-gutter-sm">
+                <label class="sr-only" for="status">Filter by status</label>
+                <select id="status" name="status" onchange="this.form.submit()" class="rounded border border-border-subtle bg-light-surface-container-lowest px-gutter-md py-1.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-2 focus:ring-light-primary/20">
+                  <option value="ALL" th:selected="${selectedStatus == 'ALL'}">All Statuses</option>
+                  <option value="PENDING" th:selected="${selectedStatus == 'PENDING'}">Pending</option>
+                  <option value="APPROVED" th:selected="${selectedStatus == 'APPROVED'}">Approved</option>
+                  <option value="REJECTED" th:selected="${selectedStatus == 'REJECTED'}">Rejected</option>
+                  <option value="TRANSFER_COMPLETED" th:selected="${selectedStatus == 'TRANSFER_COMPLETED'}">Transfer Completed</option>
+                </select>
+
+                <label class="sr-only" for="sort">Sort by date</label>
+                <select id="sort" name="sort" onchange="this.form.submit()" class="rounded border border-border-subtle bg-light-surface-container-lowest px-gutter-md py-1.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-2 focus:ring-light-primary/20">
+                  <option value="newest" th:selected="${selectedSort == 'newest'}">Newest First</option>
+                  <option value="oldest" th:selected="${selectedSort == 'oldest'}">Oldest First</option>
+                  <option value="amount_desc" th:selected="${selectedSort == 'amount_desc'}">Amount (High to Low)</option>
+                  <option value="amount_asc" th:selected="${selectedSort == 'amount_asc'}">Amount (Low to High)</option>
+                </select>
+              </form>
+            </header>
+
+            <!-- E2: Data Fetching Error State -->
+            <div th:if="${loadError}" role="alert" class="p-gutter-xl bg-error-tint/50 border-b border-light-error/20 flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+              <div class="flex items-start gap-gutter-sm text-light-error">
+                <span class="material-symbols-outlined text-[22px] shrink-0 mt-0.5" aria-hidden="true">cloud_off</span>
+                <div>
+                  <p class="font-label text-label-lg">Unable to load payout status details</p>
+                  <p class="font-body text-body-md" th:text="${loadError}"></p>
+                </div>
+              </div>
+              <a th:href="@{/portal(status=${selectedStatus}, sort=${selectedSort})}" class="self-start sm:self-auto px-gutter-md py-2 rounded bg-etiqa-yellow text-on-etiqa-yellow font-label text-label-lg hover:bg-light-primary hover:text-light-on-primary transition-colors">
+                Retry
+              </a>
+            </div>
+
+            <!-- Payout Progress Table -->
+            <div th:if="${!#lists.isEmpty(requests)}" class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-light-surface-container-low border-b border-border-subtle">
+                    <th scope="col" class="px-gutter-lg py-gutter-md font-label text-label-sm text-light-on-surface-variant uppercase tracking-wider">Transaction Reference ID</th>
+                    <th scope="col" class="px-gutter-lg py-gutter-md font-label text-label-sm text-light-on-surface-variant uppercase tracking-wider">Associated Policy</th>
+                    <th scope="col" class="px-gutter-lg py-gutter-md font-label text-label-sm text-light-on-surface-variant uppercase tracking-wider">Requested Amount (RM)</th>
+                    <th scope="col" class="px-gutter-lg py-gutter-md font-label text-label-sm text-light-on-surface-variant uppercase tracking-wider">Submission Date</th>
+                    <th scope="col" class="px-gutter-lg py-gutter-md font-label text-label-sm text-light-on-surface-variant uppercase tracking-wider">Status</th>
+                    <th scope="col" class="px-gutter-lg py-gutter-md font-label text-label-sm text-light-on-surface-variant uppercase tracking-wider">Remarks / Reason</th>
+                    <th scope="col" class="px-gutter-lg py-gutter-md font-label text-label-sm text-light-on-surface-variant uppercase tracking-wider text-right">Details</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-border-subtle">
+                  <tr th:each="req : ${requests}" class="hover:bg-light-surface-container-low/60 transition-colors">
+                    <td class="px-gutter-lg py-gutter-md font-mono text-mono-md text-light-on-surface" th:text="${req.referenceId}"></td>
+                    <td class="px-gutter-lg py-gutter-md font-body text-body-md text-light-on-surface" th:text="${req.policy.policyNumber + ' — ' + req.policy.policyName}"></td>
+                    <td class="px-gutter-lg py-gutter-md font-headline text-title-md text-light-on-surface tabular-nums" th:text="${#numbers.formatDecimal(req.amount, 1, 'COMMA', 2, 'POINT')}"></td>
+                    <td class="px-gutter-lg py-gutter-md font-body text-body-md text-light-on-surface-variant tabular-nums" th:text="${#temporals.format(req.submittedAt, 'dd MMM yyyy, HH:mm')}"></td>
+                    <td class="px-gutter-lg py-gutter-md">
+                      <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full font-label text-label-sm"
+                            th:classappend="${req.status == 'PENDING' ? 'bg-etiqa-yellow-tint text-light-primary' : (req.status == 'REJECTED' ? 'bg-error-tint text-light-error' : 'bg-success-tint text-success-dark')}"
+                            th:text="${req.status.replace('_', ' ')}"></span>
+                    </td>
+                    <td class="px-gutter-lg py-gutter-md font-body text-body-md text-light-on-surface-variant" th:text="${req.remarks}"></td>
+                    <td class="px-gutter-lg py-gutter-md text-right">
+                      <a th:href="@{/portal/requests/{id}(id=${req.id})}" class="inline-flex items-center px-3 py-1 rounded border border-border-subtle font-label text-label-sm text-light-on-surface hover:border-light-primary hover:text-light-primary transition-colors">
+                        View
+                      </a>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- E1: Empty State -->
+            <div th:if="${#lists.isEmpty(requests) and loadError == null}" class="py-section px-gutter-xl flex flex-col items-center justify-center text-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[32px] text-light-outline" aria-hidden="true">inbox</span>
+              <p class="font-headline text-title-md text-light-on-surface">No payout requests found</p>
+              <p class="font-body text-body-md text-light-on-surface-variant max-w-md">You have not submitted any claim payout requests yet. Click Request Payout above to submit your first claim.</p>
+            </div>
+
+          </article>
+        </section>
+
+      </div>
+    </main>
+  </div>
+</body>
+</html>
